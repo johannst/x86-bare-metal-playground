@@ -3,7 +3,8 @@
 # Copyright (c) 2025, Johannes Stoelp <dev@memzero.de>
 
 # TODO: Find a better way to compute the project root.
-B := $(abspath ..)/build/$(notdir $(CURDIR))
+R := $(abspath ..)
+B := $(R)/build/$(notdir $(CURDIR))
 
 LDSCRIPT ?= mbr.ld
 
@@ -102,6 +103,14 @@ $(B)/%-64.elf:
 # Produce binary from elf file.
 $(B)/%.bin: $(B)/%.elf
 	$(call vcmd,OBJCOPY,$@,objcopy -O binary $< $@)
+
+# Generate bochs config for a raw disk image from the bochsrc.in template.
+# Bochs requires the flat image size to exactly match the disk geometry, hence
+# the image must be a multiple of the sector size.
+$(B)/%.bochsrc: $(B)/%.bin $(R)/bochsrc.in
+	$(call vcmd,BOCHSRC,$@,sz=$$(wc -c < $<); \
+	  [ $$(( sz / 512 * 512 )) -eq $$sz ] || { echo $<: size $$sz not a multiple of 512; exit 1; }; \
+	  sed -e s:@DISK@:$<: -e s:@CYL@:$$(( sz / 512 )): $(word 2,$^) > $@)
 
 # -- CHECK RULES ---------------------------------------------------------------
 

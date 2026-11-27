@@ -18,6 +18,9 @@ $(B)/boot-32.elf: $(B)/mbr-32.o $(B)/bios_call-32.o $(B)/stage2-32.o
 run: $(B)/boot-32.bin
 	qemu-system-i386 -drive file=$<,format=raw $(ARGS-y) -m 2G
 
+bochs: $(B)/boot-32.bochsrc
+	bochs -q -f $<
+
 check-offset: bios_call.zig
 	$(call vcmd,CHECK-OFFSET,$<,zig test $< -O Debug -lc -I.)
 

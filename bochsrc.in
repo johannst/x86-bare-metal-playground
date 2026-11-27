@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright (c) 2026, Johannes Stoelp <dev@memzero.de>
+
+# bochsrc template - bochsrc(5)
+
+# Guest physical memory in MBs.
+memory: guest=512
+
+# Disk geometry must exactly match the image size; sectors = cylinders * heads * spt.
+# Using heads=1, spt=1 makes cylinders == image size in sectors.
+ata0-master: type=disk, path="@DISK@", mode=flat, cylinders=@CYL@, heads=1, spt=1
+boot: disk
+
+# Serial port.
+com1: enabled=1, mode=file, dev=/dev/stdout
+
+# VGA screen display setting.
+display_library: nogui
+
+# Device plugins, see the manpage which are being loaded by default.
+plugin_ctrl: speaker=0
