@@ -212,7 +212,7 @@ pm32_gdt_descriptor:
 lm64_gdt:
 .8byte 0                   // Null entry
 .8byte 0x00af9a000000ffff  // 64 bit, code (rx), present, dpl=0, g=4K, base=0, limit=fffff
-.8byte 0x00af92000000ffff  // 64 bit, data (rw), present, dpl=0, g=4K, base=0, limit=fffff
+.8byte 0x008f92000000ffff  // 64 bit, data (rw), present, dpl=0, g=4K, base=0, limit=fffff
 lm64_gdt_end:
 
 // Long mode (ia-32e, 32 bit) gdt descriptor.
