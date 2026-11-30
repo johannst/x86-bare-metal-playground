@@ -93,7 +93,7 @@ pub const ModeInfoBlock = extern struct {
     memory_model: u8 align(1),
     /// Bank size in KB.
     bank_size: u8 align(1),
-    /// Numbe of images.
+    /// Number of images.
     num_img_pages: u8 align(1),
     // Reserved.
     reserved: u8 align(1),
@@ -121,7 +121,7 @@ pub const ModeInfoBlock = extern struct {
     phys_base: u32 align(1),
 
     /// Squashed fields not used here.
-    _compated: [22]u8 align(1),
+    _compacted: [22]u8 align(1),
     // Reserved.
     reserved3: [190]u8 align(1),
 

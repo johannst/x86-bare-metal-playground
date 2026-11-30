@@ -22,7 +22,7 @@
 //   1   High byte of the divisor.
 // The COM port has an internal clock at 115200 Hz.
 //
-// The bios data area (DBA) may provide the base address of COM1-COM4 ports [2].
+// The bios data area (BDA) may provide the base address of COM1-COM4 ports [2].
 // The first two ports have fairly standardized base addresses
 //   - COM1 0x3f8
 //   - COM2 0x2f8

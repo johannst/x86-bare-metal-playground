@@ -149,7 +149,7 @@ pm_entry:
     mov [eax + APIC_LCR_REGL], ebx
 
 core_checkin:
-    // Get local APIC base address (assume edx == 0)..
+    // Get local APIC base address (assume edx == 0).
     mov ecx, MSR_IA32_APIC_BASE
     rdmsr
     and eax, ~0xfff

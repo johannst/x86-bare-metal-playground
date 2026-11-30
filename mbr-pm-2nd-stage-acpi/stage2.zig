@@ -114,7 +114,7 @@ fn acpiDumpFadt(w: *std.Io.Writer, fadt: *align(1) const acpi.Fadt) !void {
         return error.PowerManagementTimerNotInIoSpace;
     }
     if (fadt.x_pm_timer_blk.reg_width != 32) {
-        return error.PowerManagementTimerUnhandledRegsiterSize;
+        return error.PowerManagementTimerUnhandledRegisterSize;
     }
 
     // IO address space is 16bit.

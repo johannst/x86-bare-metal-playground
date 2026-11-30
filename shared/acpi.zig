@@ -16,7 +16,7 @@ pub const Rsdp = extern struct {
     /// 0 -> ACPI 1.0
     /// 2 -> ACPI 2.0+
     revision: u8,
-    /// Physical address of RSDT (APCI 1.0).
+    /// Physical address of RSDT (ACPI 1.0).
     rsdt_addr: u32,
 
     // The following fields are only valid from ACPI 2.0 on.
@@ -51,7 +51,7 @@ pub const Rsdp = extern struct {
 
 /// System Description Table Header.
 pub const Header = extern struct {
-    /// Descripttor table identifier.
+    /// Descriptor table identifier.
     signature: [4]u8,
     /// Length of the descriptor table in bytes including this header.
     length: u32,
@@ -89,7 +89,7 @@ pub const Header = extern struct {
     }
 };
 
-/// Generic Address Struture (GAS).
+/// Generic Address Structure (GAS).
 pub const GenericAddress = extern struct {
     pub const AS_MMIO = 0x00;
     pub const AS_IO = 0x01;
@@ -198,12 +198,12 @@ pub const Madt = extern struct {
 /// This is defined in the PCI firmware spec, and not part of the ACPI spec.
 /// The PCI spec is behind a paywall, this information was taken from [1].
 ///
-/// With the enhanced configuartion space one can get the physical address to
+/// With the enhanced configuration space one can get the physical address to
 /// the start of a PCI functions configuration space as follows.
 ///     base_addr | (bus << 20) | (dev << 15) | (func << 12)
 ///
 /// The physical address per PCI function configuration space spans 4096 bytes
-/// (12 bits), which coves the extended (pcie) config space, the first 256 bytes
+/// (12 bits), which covers the extended (pcie) config space, the first 256 bytes
 /// are the compatible (pci) config space [2].
 ///
 /// Seems that there are also some leaked pdfs out there.

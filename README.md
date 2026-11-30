@@ -43,7 +43,7 @@ Keypoints of each experiment:
   [*E820*](http://www.ctyme.com/intr/rb-1741.htm) bios call and format write it
   to the screen.
 - [`mbr-rm-textmode/`](mbr-rm-textmode): Use bios calls (interrupts) to write
-  characters to the screen (vdeo text mode) and scroll up once last line is
+  characters to the screen (video text mode) and scroll up once last line is
   reached.
 - [`mbr-pm-textmode/`](mbr-pm-textmode): Enter 32-bit *protected mode* and write
   to VGA mmio area (text video mode) to write character to the screen.
@@ -59,7 +59,7 @@ Keypoints of each experiment:
 - [`mbr-pm-cpuid/`](mbr-pm-cpuid): Collect cpu features with the `cpuid`
   instruction.
 - [`mbr-lm-enter-asm/`](mbr-lm-enter-asm): Enter 64-bit *long mode* by setting
-  up an *idendity mapped* page table. This example is purely done in asm.
+  up an *identity mapped* page table. This example is purely done in asm.
 - [`mbr-pm-idt/`](mbr-pm-idt): Enter 32-bit *protected mode* and setup an
   *interrupt description table (IDT)*. Then trigger software interrupts using
   the `int` instruction.
@@ -91,7 +91,7 @@ Keypoints of each experiment:
   which allows to allocate physical memory. Initialize from free memory reported
   by the e820 bios call.
 - [`mbr-lm-page-table/`](mbr-lm-page-table): Implement example which shows how
-  to mondify a page table and map physical memory into virtual address space.
+  to modify a page table and map physical memory into virtual address space.
 
 ## MBR
 
