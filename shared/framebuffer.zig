@@ -41,7 +41,7 @@ pub fn LinearFramebuffer(T: type) type {
             const r1 = @min(r.y + r.h, self.yres);
 
             for (r0..r1) |row| {
-                const row_off = row + self.stride;
+                const row_off = row * self.stride;
                 @memset(self.fb[row_off + c0 .. row_off + c1], 0);
             }
         }
