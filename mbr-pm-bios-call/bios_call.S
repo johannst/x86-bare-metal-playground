@@ -31,7 +31,7 @@
  *   10.9.2 Switching Back to Real-Address Mode
  *
  * In our case this function is only used in a very controlled
- * environment during early boot and hence we can ignores some steps
+ * environment during early boot and hence we can ignore some steps
  * like for example disabling paging, reloading idt and so on.
  *
  * One additional note. Usually one would use the "INT n"[1]
@@ -51,16 +51,15 @@
 .code32
 .global bios_call
 bios_call:
-    /* Save all general purpose registers on the stack..
-     *     eax
-     *     ecx
-     *     edx
-     *     ebx
-     *     esp (original value at pushad)
-     *     ebp
-     *     esi
-     *     edi <- esp after instruction
-     */
+    // Save all general purpose registers on the stack..
+    //     eax
+    //     ecx
+    //     edx
+    //     ebx
+    //     esp (original value at pushad)
+    //     ebp
+    //     esi
+    //     edi <- esp after instruction
     pushad
 
     // Load 16-bit protected mode cs.
@@ -72,7 +71,7 @@ pm16:
     and eax, ~(1 << 0)
     mov cr0, eax
 
-    // Load real mode cs. In real mode segment register are used for
+    // Load real mode cs. In real mode segment registers are used for
     // segmented addressing, and dont reference gdt entries.
     jmp 0x0:1f
 1:
@@ -84,12 +83,11 @@ pm16:
     mov fs, ax
     mov gs, ax
 
-    /* Fetch function arguments, at this point the stack looks as
-     *     arg1                   | esp + 10 * 4
-     *     arg0                   | esp +  9 * 4
-     *     return addr            | 1 * 4 bytes
-     *     pushad frame  <- esp   | 8 * 4 bytes
-     */
+    // Fetch function arguments, at this point the stack looks as
+    //     arg1           | off: esp + 10 * 4 | sz: 1 * 4
+    //     arg0           | off: esp +  9 * 4 | sz: 1 * 4
+    //     return addr    | off: esp +  8 * 4 | sz: 1 * 4
+    //     pushad frame   | off: esp +  0     | sz: 8 * 4
     movzx ebx, byte ptr  [esp + 4 *  9]    // arg0 (interrupt)
     mov   eax, dword ptr [esp + 4 * 10]    // arg1 (register)
 
@@ -107,14 +105,14 @@ pm16:
      *   address from the stack.
      *
      *   The vector specifies an interrupt descriptor in the interrupt
-     *   descriptor table (IDT); that is, it provides index into the
+     *   descriptor table (IDT); that is, it provides an index into the
      *   IDT. The selected interrupt descriptor in turn contains a
      *   pointer to an interrupt or exception handler procedure [..]
      *   In real-address mode, the IDT is an array of 4-byte far
      *   pointers (2-byte code segment selector and a 2-byte
      *   instruction pointer), each of which point directly to a
      *   procedure in the selected segment. (Note that in real-address
-     *   mode, the IDT is called the interrupt vector table, and its
+     *   mode, the IDT is called the interrupt vector table (IVT), and its
      *   pointers are called interrupt vectors.)
      *
      * A single entry in the IVT is 4 bytes and represents the
@@ -203,7 +201,7 @@ bcret32:
     mov fs, ax
     mov gs, ax
 
-    // Restore all general purpose register.
+    // Restore all general purpose registers.
     popad
 
     ret
