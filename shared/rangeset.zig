@@ -53,6 +53,8 @@ pub fn RangeSet(comptime N: u8) type {
         }
 
         pub fn insert(self: *@This(), in_range: Range) !void {
+            std.debug.assert(in_range.end >= in_range.start);
+
             var new_range = in_range;
             // Merge all ranges that touch or overlap with in_range.
             restart: while (true) {
@@ -70,6 +72,8 @@ pub fn RangeSet(comptime N: u8) type {
         }
 
         pub fn remove(self: *@This(), rm_range: Range) !void {
+            std.debug.assert(rm_range.end >= rm_range.start);
+
             restart: while (true) {
                 // Remove or adjust all ranges that overlap with rm_range.
                 for (self.ranges[0..self.used], 0..) |*range, idx| {
@@ -101,7 +105,8 @@ pub fn RangeSet(comptime N: u8) type {
                         range.end = rm_range.start -| 1;
                     } else {
                         std.debug.assert(range.encloses(rm_range));
-                        range.end = rm_range.start -| 1;
+                        // Modify end only after pushing the new trailing range.
+                        defer range.end = rm_range.start -| 1;
                         return try self.push(.{ .start = rm_range.end +| 1, .end = range.end });
                     }
                 }
@@ -171,92 +176,156 @@ test "Range" {
     try expect(!testee.encloses(.{ .start = 0x0, .end = 0x30 }));
 }
 
-test "RangeSet" {
-    const expect = std.testing.expect;
-    const expectError = std.testing.expectError;
-    const expectEqual = std.testing.expectEqual;
+test "RangeSet insert: duplicate is no-op" {
     var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x10, .end = 0x20 }, testee.ranges[0]);
+}
 
+test "RangeSet insert: touching left merges" {
+    var testee = RangeSet(4).init;
     try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try testee.insert(.{ .start = 0x08, .end = 0x0f });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x08, .end = 0x20 }, testee.ranges[0]);
+}
+
+test "RangeSet insert: touching right merges" {
+    var testee = RangeSet(4).init;
     try testee.insert(.{ .start = 0x10, .end = 0x20 });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x10, .end = 0x20 }, testee.ranges[0]);
-    // Insert touch left.
-    try testee.insert(.{ .start = 0x8, .end = 0xf });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x8, .end = 0x20 }, testee.ranges[0]);
-    // Insert touch right.
     try testee.insert(.{ .start = 0x21, .end = 0x28 });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x8, .end = 0x28 }, testee.ranges[0]);
-    // Insert overlap left.
-    try testee.insert(.{ .start = 0x1, .end = 0x10 });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x1, .end = 0x28 }, testee.ranges[0]);
-    // Insert overlap right.
-    try testee.insert(.{ .start = 0x20, .end = 0x2f });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x1, .end = 0x2f }, testee.ranges[0]);
-    // Insert overlap full.
-    try testee.insert(.{ .start = 0, .end = 0x100 });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x0, .end = 0x100 }, testee.ranges[0]);
-    // Insert containing.
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x10, .end = 0x28 }, testee.ranges[0]);
+}
+
+test "RangeSet insert: overlapping left merges" {
+    var testee = RangeSet(4).init;
     try testee.insert(.{ .start = 0x10, .end = 0x20 });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x0, .end = 0x100 }, testee.ranges[0]);
-    // Insert non-overlap, non-touch.
-    try testee.insert(.{ .start = 0x200, .end = 0x300 });
-    try testee.insert(.{ .start = 0x400, .end = 0x500 });
-    try testee.insert(.{ .start = 0x600, .end = 0x700 });
-    try expect(testee.used == 4);
-    try expectEqual(Range{ .start = 0x0, .end = 0x100 }, testee.ranges[0]);
+    try testee.insert(.{ .start = 0x08, .end = 0x15 });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x08, .end = 0x20 }, testee.ranges[0]);
+}
 
-    try expectError(error.OutOfRanges, testee.insert(.{ .start = 0x800, .end = 0x900 }));
+test "RangeSet insert: overlapping right merges" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try testee.insert(.{ .start = 0x18, .end = 0x28 });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x10, .end = 0x28 }, testee.ranges[0]);
+}
 
-    // Subtract left.
-    try testee.remove(.{ .start = 0x0, .end = 0x0 });
-    try expect(testee.used == 4);
-    try expectEqual(Range{ .start = 0x1, .end = 0x100 }, testee.ranges[0]);
-    try testee.remove(.{ .start = 0x0, .end = 0xf });
-    try expect(testee.used == 4);
-    try expectEqual(Range{ .start = 0x10, .end = 0x100 }, testee.ranges[0]);
-    // Subtract right.
-    try testee.remove(.{ .start = 0x100, .end = 0x100 });
-    try expect(testee.used == 4);
-    try expectEqual(Range{ .start = 0x10, .end = 0xff }, testee.ranges[0]);
-    try testee.remove(.{ .start = 0xf1, .end = 0x100 });
-    try expect(testee.used == 4);
-    try expectEqual(Range{ .start = 0x10, .end = 0xf0 }, testee.ranges[0]);
-    // Subtract multiple contain.
-    try testee.remove(.{ .start = 0x350, .end = 0x800 });
-    try expect(testee.used == 2);
-    // Subtract contain.
-    try testee.remove(.{ .start = 0x20, .end = 0x30 });
-    try expect(testee.used == 3);
-    try expectEqual(Range{ .start = 0x10, .end = 0x1f }, testee.ranges[0]);
+test "RangeSet insert: superset absorbs existing" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try testee.insert(.{ .start = 0x00, .end = 0x100 });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x00, .end = 0x100 }, testee.ranges[0]);
+}
 
-    testee = RangeSet(4).init;
-    try testee.insert(.{ .start = 0x0, .end = 0xf });
+test "RangeSet insert: subset is absorbed" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x00, .end = 0x100 });
+    try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x00, .end = 0x100 }, testee.ranges[0]);
+}
+
+test "RangeSet insert: disjoint creates separate ranges" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x00, .end = 0x10 });
+    try testee.insert(.{ .start = 0x20, .end = 0x30 });
+    try testee.insert(.{ .start = 0x40, .end = 0x50 });
+    try std.testing.expectEqual(@as(u8, 3), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x00, .end = 0x10 }, testee.ranges[0]);
+    try std.testing.expectEqual(Range{ .start = 0x20, .end = 0x30 }, testee.ranges[1]);
+    try std.testing.expectEqual(Range{ .start = 0x40, .end = 0x50 }, testee.ranges[2]);
+}
+
+test "RangeSet insert: bridging range merges multiple" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x00, .end = 0x0f });
     try testee.insert(.{ .start = 0x20, .end = 0x2f });
-    try expect(testee.used == 2);
-    // Insert range which joins other two.
+    try std.testing.expectEqual(@as(u8, 2), testee.used);
     try testee.insert(.{ .start = 0x10, .end = 0x1f });
-    try expect(testee.used == 1);
-    try expectEqual(Range{ .start = 0x0, .end = 0x2f }, testee.ranges[0]);
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x00, .end = 0x2f }, testee.ranges[0]);
+}
 
-    // Zero sized allocation.
-    try expectEqual(null, testee.alloc(0, 4));
-    // Invalid alignment.
-    try expectEqual(null, testee.alloc(4, 3));
-    // Valid allocations.
-    try expectEqual(0x0, testee.alloc(0x10, 8));
-    try expectEqual(0x10, testee.alloc(0x10, 8));
-    try expectEqual(0x20, testee.alloc(1, 1));
-    try expectEqual(0x21, testee.alloc(1, 1));
-    // Allocation which has front padding.
-    try expectEqual(0x24, testee.alloc(4, 4));
-    // Consume remaining memory.
-    try expectEqual(0x28, testee.alloc(8, 4));
-    try expect(testee.used == 0);
+test "RangeSet insert: capacity exceeded returns error" {
+    var testee = RangeSet(2).init;
+    try testee.insert(.{ .start = 0x00, .end = 0x10 });
+    try testee.insert(.{ .start = 0x20, .end = 0x30 });
+    try std.testing.expectError(error.OutOfRanges, testee.insert(.{ .start = 0x40, .end = 0x50 }));
+}
+
+test "RangeSet remove: trim from left" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0x30 });
+    try testee.remove(.{ .start = 0x10, .end = 0x1f });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x20, .end = 0x30 }, testee.ranges[0]);
+}
+
+test "RangeSet remove: trim from right" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0x30 });
+    try testee.remove(.{ .start = 0x20, .end = 0x30 });
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x10, .end = 0x1f }, testee.ranges[0]);
+}
+
+test "RangeSet remove: fully contained splits range" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0xf0 });
+    try testee.remove(.{ .start = 0x20, .end = 0x30 });
+    try std.testing.expectEqual(@as(u8, 2), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x10, .end = 0x1f }, testee.ranges[0]);
+    try std.testing.expectEqual(Range{ .start = 0x31, .end = 0xf0 }, testee.ranges[1]);
+}
+
+test "RangeSet remove: superset removes entire range" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x10, .end = 0x20 });
+    try testee.remove(.{ .start = 0x00, .end = 0x30 });
+    try std.testing.expectEqual(@as(u8, 0), testee.used);
+}
+
+test "RangeSet remove: spanning multiple ranges" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x00, .end = 0x10 });
+    try testee.insert(.{ .start = 0x20, .end = 0x30 });
+    try testee.insert(.{ .start = 0x40, .end = 0x50 });
+    try std.testing.expectEqual(@as(u8, 3), testee.used);
+    try testee.remove(.{ .start = 0x15, .end = 0x45 });
+    try std.testing.expectEqual(@as(u8, 2), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x00, .end = 0x10 }, testee.ranges[0]);
+    try std.testing.expectEqual(Range{ .start = 0x46, .end = 0x50 }, testee.ranges[1]);
+}
+
+test "RangeSet alloc: invalid parameters" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x00, .end = 0xff });
+    try std.testing.expectEqual(null, testee.alloc(0, 4));
+    try std.testing.expectEqual(null, testee.alloc(4, 3));
+}
+
+test "RangeSet alloc: sequential allocations" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x00, .end = 0x2f });
+    try std.testing.expectEqual(@as(?u64, 0x00), testee.alloc(0x10, 8));
+    try std.testing.expectEqual(@as(?u64, 0x10), testee.alloc(0x10, 8));
+    try std.testing.expectEqual(@as(?u64, 0x20), testee.alloc(0x10, 8));
+    try std.testing.expectEqual(@as(u8, 0), testee.used);
+}
+
+test "RangeSet alloc: alignment causes front padding" {
+    var testee = RangeSet(4).init;
+    try testee.insert(.{ .start = 0x01, .end = 0x10 });
+    // Allocation aligns to 0x04, consumes bytes 0x04-0x07.
+    // Front padding 0x01-0x03 is also removed.
+    try std.testing.expectEqual(@as(?u64, 0x04), testee.alloc(4, 4));
+    try std.testing.expectEqual(@as(u8, 1), testee.used);
+    try std.testing.expectEqual(Range{ .start = 0x08, .end = 0x10 }, testee.ranges[0]);
 }
